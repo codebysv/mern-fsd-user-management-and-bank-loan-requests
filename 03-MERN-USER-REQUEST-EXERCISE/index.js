@@ -7,11 +7,11 @@ const cookieParser = require("cookie-parser");
 const connectDB = require("./config/db");
 const authRoute = require("./routes/authRoute");
 const userRoute = require("./routes/userRoute");
+const requestRoute = require("./routes/requestRoute");
 const errorMiddleware = require("./middleware/errorMiddleware");
 
 const app = express();
 
-// Validate required environment configuration
 if (!process.env.JWT_SECRET) {
   console.error("JWT_SECRET is missing from .env");
   process.exit(1);
@@ -19,11 +19,10 @@ if (!process.env.JWT_SECRET) {
 
 const PORT = process.env.PORT || 5000;
 
-// Global middleware
 app.use(express.json());
 app.use(cookieParser());
 
-// Public health check
+// Health check
 app.get("/health", (req, res) => {
   res.status(200).json({
     status: "OK",
@@ -34,18 +33,19 @@ app.get("/health", (req, res) => {
 // API routes
 app.use("/api/auth", authRoute);
 app.use("/api/users", userRoute);
+app.use("/api/requests", requestRoute);
 
-// Handle unknown routes
+// Unknown routes
 app.use((req, res, next) => {
   const error = new Error("Route not found");
   error.statusCode = 404;
   next(error);
 });
 
-// Global error handler — must be last
+// Global error handler
 app.use(errorMiddleware);
 
-// Connect database and start server
+// Start server
 const startServer = async () => {
   try {
     await connectDB();

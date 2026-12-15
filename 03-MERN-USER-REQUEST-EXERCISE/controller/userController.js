@@ -1,13 +1,6 @@
 
-const userServices = require("../service/userServices");
 const mongoose = require("mongoose");
-
-// Remove password before sending user data
-const sanitizeUser = (user) => {
-  const safeUser = user.toObject();
-  delete safeUser.password;
-  return safeUser;
-};
+const userServices = require("../service/userServices");
 
 // GET ALL USERS — ADMIN ONLY
 const getAllUsers = async (req, res, next) => {
@@ -25,25 +18,23 @@ const getAllUsers = async (req, res, next) => {
   }
 };
 
-// GET SINGLE USER — OWN PROFILE OR ADMIN
+// GET SINGLE USER — ADMIN ONLY
 const getAUser = async (req, res, next) => {
   try {
     const { id } = req.params;
 
     if (!mongoose.isValidObjectId(id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid user id"
-      });
+      const error = new Error("Invalid user id");
+      error.statusCode = 400;
+      throw error;
     }
 
     const user = await userServices.getUserById(id);
 
     if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found"
-      });
+      const error = new Error("User not found");
+      error.statusCode = 404;
+      throw error;
     }
 
     return res.status(200).json({
@@ -56,99 +47,61 @@ const getAUser = async (req, res, next) => {
   }
 };
 
-// UPDATE USER — OWN PROFILE OR ADMIN
-const updateUser = async (req, res, next) => {
+// GET REQUESTS OF A USER — ADMIN ONLY
+const getUserRequests = async (req, res, next) => {
   try {
     const { id } = req.params;
 
     if (!mongoose.isValidObjectId(id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid user id"
-      });
+      const error = new Error("Invalid user id");
+      error.statusCode = 400;
+      throw error;
     }
 
-    if (!req.body || Object.keys(req.body).length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: "No fields provided to update"
-      });
-    }
-
-    const allowedFields = [
-      "name",
-      "email",
-      "password",
-      "age",
-      "role"
-    ];
-
-    const invalidFields = Object.keys(req.body).filter(
-      (key) => !allowedFields.includes(key)
-    );
-
-    if (invalidFields.length > 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid fields provided",
-        errors: invalidFields
-      });
-    }
-
-    // Only ADMIN can change a role
-    if (
-      Object.prototype.hasOwnProperty.call(req.body, "role") &&
-      req.user.role !== "ADMIN"
-    ) {
-      return res.status(403).json({
-        success: false,
-        message: "Only ADMIN can change a role"
-      });
-    }
-
-    const user = await userServices.updateUser(id, req.body);
+    const user = await userServices.getUserById(id);
 
     if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found"
-      });
+      const error = new Error("User not found");
+      error.statusCode = 404;
+      throw error;
     }
+
+    const requests = await userServices.getRequestsByUser(id);
 
     return res.status(200).json({
       success: true,
-      message: "User updated successfully",
-      data: sanitizeUser(user)
+      message: "Requests fetched successfully",
+      count: requests.length,
+      data: requests
     });
   } catch (error) {
     next(error);
   }
 };
 
-// DELETE USER — ADMIN ONLY
+// DELETE USER AND THEIR REQUESTS — ADMIN ONLY
 const deleteUser = async (req, res, next) => {
   try {
     const { id } = req.params;
 
     if (!mongoose.isValidObjectId(id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid user id"
-      });
+      const error = new Error("Invalid user id");
+      error.statusCode = 400;
+      throw error;
     }
 
-    const user = await userServices.deleteUser(id);
+    const result = await userServices.deleteUser(id);
 
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found"
-      });
+    if (!result) {
+      const error = new Error("User not found");
+      error.statusCode = 404;
+      throw error;
     }
 
     return res.status(200).json({
       success: true,
-      message: "User deleted successfully"
+      message: "User and their requests deleted successfully",
+      deletedRequests: result.deletedRequests
     });
   } catch (error) {
     next(error);
@@ -158,6 +111,6 @@ const deleteUser = async (req, res, next) => {
 module.exports = {
   getAllUsers,
   getAUser,
-  updateUser,
+  getUserRequests,
   deleteUser
 };

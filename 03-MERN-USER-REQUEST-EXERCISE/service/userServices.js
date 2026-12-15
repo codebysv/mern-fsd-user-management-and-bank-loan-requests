@@ -1,5 +1,6 @@
 
 const User = require("../model/userSchema");
+const Request = require("../model/requestSchema");
 
 // GET ALL USERS
 const getAllUsers = async () => {
@@ -11,33 +12,44 @@ const getUserById = async (id) => {
   return await User.findById(id).select("-password");
 };
 
-// UPDATE USER
-const updateUser = async (id, updateData) => {
+// GET ALL REQUESTS BELONGING TO A USER
+const getRequestsByUser = async (userId) => {
+  return await Request.find({ user: userId })
+    .populate("user", "name email role")
+    .populate("reviewedBy", "name email")
+    .sort({ createdAt: -1 });
+};
+
+// DELETE USER AND THEIR REQUESTS
+const deleteUser = async (id) => {
   const user = await User.findById(id);
 
   if (!user) {
     return null;
   }
 
-  // Update only the fields provided
-  Object.keys(updateData).forEach((key) => {
-    user[key] = updateData[key];
-  });
+  // ADMIN account cannot be deleted
+  if (user.role === "ADMIN") {
+    const error = new Error("ADMIN account cannot be deleted");
+    error.statusCode = 403;
+    throw error;
+  }
 
-  // Runs validation and hashes password if changed
-  await user.save();
+  // Delete all requests belonging to this user
+  const result = await Request.deleteMany({ user: id });
 
-  return user;
-};
+  // Delete the user
+  await User.findByIdAndDelete(id);
 
-// DELETE USER
-const deleteUser = async (id) => {
-  return await User.findByIdAndDelete(id);
+  return {
+    user,
+    deletedRequests: result.deletedCount
+  };
 };
 
 module.exports = {
   getAllUsers,
   getUserById,
-  updateUser,
+  getRequestsByUser,
   deleteUser
 };
