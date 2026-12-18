@@ -1,0 +1,89 @@
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #f4f5f9;
+  color: #222;
+}
+
+.auth-container,
+.dashboard-container,
+.not-found {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+}
+
+.auth-form,
+.profile-card {
+  width: 100%;
+  max-width: 420px;
+  background: white;
+  padding: 30px;
+  border-radius: 12px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+}
+
+.auth-form h1,
+.dashboard-container h1 {
+  margin-bottom: 12px;
+}
+
+.auth-form label {
+  display: block;
+  margin-top: 18px;
+  margin-bottom: 7px;
+  font-weight: bold;
+}
+
+.auth-form input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+button {
+  padding: 12px 18px;
+  margin-top: 18px;
+  border: none;
+  border-radius: 6px;
+  background: #51233f;
+  color: white;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+a {
+  color: #51233f;
+}
+
+.error {
+  color: #c62828;
+  margin-top: 8px;
+}
+
+.success {
+  color: #218838;
+  margin-top: 12px;
+}
+
+.profile-card {
+  margin-top: 20px;
+}
+
+.profile-card p {
+  margin-top: 12px;
+}
