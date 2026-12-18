@@ -14,7 +14,10 @@ import {
 
 const AuthContext = createContext(null);
 
-export const AuthProvider = ({ children }) => {
+const SESSION_MESSAGE =
+  "Session expired. Please log in again.";
+
+const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [status, setStatus] = useState("loading");
   const [sessionExpiredMessage, setSessionExpiredMessage] =
@@ -40,13 +43,16 @@ export const AuthProvider = ({ children }) => {
     restoreSession();
   }, []);
 
-  // Listen for expired authentication sessions
+  // Listen for expired or invalid sessions
   useEffect(() => {
     const handleSessionExpired = () => {
       setUser(null);
       setStatus("guest");
-      setSessionExpiredMessage(
-        "Session expired. Please log in again."
+      setSessionExpiredMessage(SESSION_MESSAGE);
+
+      sessionStorage.setItem(
+        "sessionExpiredMessage",
+        SESSION_MESSAGE
       );
     };
 
@@ -67,7 +73,10 @@ export const AuthProvider = ({ children }) => {
   const login = async (credentials) => {
     const response = await loginUser(credentials);
 
-    const loggedInUser = response.data?.user ?? response.data;
+    const loggedInUser =
+      response.data?.user ?? response.data;
+
+    sessionStorage.removeItem("sessionExpiredMessage");
 
     setSessionExpiredMessage("");
     setUser(loggedInUser);
@@ -84,6 +93,8 @@ export const AuthProvider = ({ children }) => {
       setUser(null);
       setStatus("guest");
       setSessionExpiredMessage("");
+
+      sessionStorage.removeItem("sessionExpiredMessage");
     }
   };
 
@@ -91,7 +102,8 @@ export const AuthProvider = ({ children }) => {
   const reloadProfile = async () => {
     const response = await getCurrentUser();
 
-    const currentUser = response.data?.user ?? response.data;
+    const currentUser =
+      response.data?.user ?? response.data;
 
     setUser(currentUser);
     setStatus("authenticated");
@@ -121,8 +133,12 @@ export const useAuth = () => {
   const context = useContext(AuthContext);
 
   if (!context) {
-    throw new Error("useAuth must be used inside AuthProvider");
+    throw new Error(
+      "useAuth must be used inside AuthProvider"
+    );
   }
 
   return context;
 };
+
+export { AuthProvider };

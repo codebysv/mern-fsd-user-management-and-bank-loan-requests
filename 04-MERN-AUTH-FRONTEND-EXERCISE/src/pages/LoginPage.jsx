@@ -20,16 +20,15 @@ const LoginPage = () => {
   const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Registration success message
   const successMessage = location.state?.successMessage;
 
-  // Session expiry message from AuthContext or sessionStorage
-  const displayedSessionExpiredMessage =
-    sessionExpiredMessage ||
-    sessionStorage.getItem("sessionExpiredMessage") ||
-    "";
+  // Recover session-expired message after page reload
+  const storedSessionMessage =
+    sessionStorage.getItem("sessionExpiredMessage");
 
-  // Handle input changes
+  const displayedSessionMessage =
+    sessionExpiredMessage || storedSessionMessage;
+
   const handleChange = (event) => {
     const { name, value } = event.target;
 
@@ -39,14 +38,12 @@ const LoginPage = () => {
     }));
   };
 
-  // Handle login submission
   const handleSubmit = async (event) => {
     event.preventDefault();
 
     setErrors({});
     setServerError("");
 
-    // Validate form
     const validationErrors = {
       email: validateEmail(formData.email),
       password: formData.password
@@ -64,7 +61,6 @@ const LoginPage = () => {
     try {
       await login(formData);
 
-      // Clear the expired session message after successful login
       sessionStorage.removeItem("sessionExpiredMessage");
 
       navigate("/dashboard", { replace: true });
@@ -98,16 +94,17 @@ const LoginPage = () => {
         )}
 
         {/* Expired session message */}
-        {displayedSessionExpiredMessage && (
+        {displayedSessionMessage && (
           <p className="error">
-            {displayedSessionExpiredMessage}
+            {displayedSessionMessage}
           </p>
         )}
 
         {/* Email */}
-        <label>Email</label>
+        <label htmlFor="email">Email</label>
 
         <input
+          id="email"
           type="email"
           name="email"
           value={formData.email}
@@ -119,9 +116,10 @@ const LoginPage = () => {
         )}
 
         {/* Password */}
-        <label>Password</label>
+        <label htmlFor="password">Password</label>
 
         <input
+          id="password"
           type="password"
           name="password"
           value={formData.password}
@@ -132,7 +130,7 @@ const LoginPage = () => {
           <p className="error">{errors.password}</p>
         )}
 
-        {/* Server error */}
+        {/* Backend error */}
         {serverError && (
           <p className="error">{serverError}</p>
         )}
